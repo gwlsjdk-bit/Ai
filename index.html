@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>무료 AI 이미지</title>
+<style>
+:root{--bg:#faf8f5;--card:#fff;--ink:#1f1d1a;--mute:#6f6a63;--line:#e4dfd8;--acc:#c4572b}
+@media (prefers-color-scheme:dark){:root{--bg:#171513;--card:#201d1a;--ink:#f1ede8;--mute:#a39c93;--line:#35302b;--acc:#e0764a}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 -apple-system,"Apple SD Gothic Neo","Noto Sans KR",sans-serif}
+main{max-width:600px;margin:0 auto;padding:20px 16px 40px}
+h1{font-size:24px;margin:0 0 4px}.sub{color:var(--mute);font-size:14px;margin:0 0 16px}
+textarea,input,select{width:100%;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);font:inherit}
+.row{display:flex;gap:8px;margin:10px 0}
+.go{width:100%;padding:14px;border:0;border-radius:12px;background:var(--acc);color:#fff;font:inherit;font-weight:700;cursor:pointer}
+.go:disabled{opacity:.5}
+#stage{margin-top:16px;text-align:center}
+#stage img{width:100%;height:auto;border-radius:12px;display:block}
+#msg{color:var(--mute);font-size:14px;margin-top:12px;text-align:center}
+a.save{display:inline-block;margin-top:10px;color:var(--acc);font-weight:600}
+details{margin-top:14px;font-size:14px;color:var(--mute)}
+.hist{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:18px}
+.hist img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:10px;cursor:pointer}
+</style>
+</head>
+<body>
+<main>
+<h1>무료 AI 이미지</h1>
+<p class="sub">서버도 결제도 필요 없어요. 영어로 쓰면 결과가 더 좋아요.</p>
+<textarea id="p" rows="3" placeholder="예: a fox running under a purple sunset, cinematic photo, 35mm"></textarea>
+<div class="row">
+<select id="size">
+<option value="1024x1024">정사각형</option>
+<option value="768x1344">세로(폰)</option>
+<option value="1344x768">가로</option>
+</select>
+<select id="model">
+<option value="flux">FLUX (고품질)</option>
+<option value="turbo">Turbo (빠름)</option>
+</select>
+</div>
+<label style="font-size:14px"><input type="checkbox" id="enh" checked style="width:auto"> 프롬프트 자동 보정</label>
+<button class="go" id="go" style="margin-top:12px">만들기</button>
+<div id="msg"></div>
+<div id="stage"></div>
+<details>
+<summary>고급: API 키 (선택)</summary>
+<p>키 없이 안 될 때 enter.pollinations.ai에서 무료 키를 받아 넣으면 돼요.</p>
+<input id="key" placeholder="sk_… 또는 pk_…">
+</details>
+<div class="hist" id="hist"></div>
+</main>
+<script>
+const $=i=>document.getElementById(i);
+let hist=[];try{hist=JSON.parse(localStorage.getItem("hist")||"[]")}catch(e){}
+$("key").value=localStorage.getItem("key")||"";
+function build(){
+  const [w,h]=$("size").value.split("x"),q=encodeURIComponent($("p").value.trim());
+  const seed=Math.floor(Math.random()*1e9),key=$("key").value.trim();
+  const base=key?"https://gen.pollinations.ai/image/":"https://image.pollinations.ai/prompt/";
+  let u=base+q+"?width="+w+"&height="+h+"&seed="+seed+"&model="+$("model").value+"&nologo=true&enhance="+$("enh").checked;
+  if(key)u+="&key="+encodeURIComponent(key);
+  return u;
+}
+function show(u){
+  const s=$("stage");s.innerHTML="";
+  const i=document.createElement("img");i.src=u;i.alt="생성된 이미지";s.appendChild(i);
+  const a=document.createElement("a");a.className="save";a.href=u;a.target="_blank";a.rel="noopener";a.textContent="원본 열기 / 저장 (길게 눌러 저장)";s.appendChild(a);
+}
+function renderHist(){
+  const h=$("hist");h.innerHTML="";
+  hist.forEach(u=>{const i=document.createElement("img");i.src=u;i.onclick=()=>show(u);h.appendChild(i)});
+}
+$("go").onclick=()=>{
+  if(!$("p").value.trim())return;
+  localStorage.setItem("key",$("key").value.trim());
+  const u=build(),t=new Image();
+  $("go").disabled=true;$("stage").innerHTML="";$("msg").textContent="그리는 중… 10~30초 걸려요 ⏳";
+  t.onload=()=>{
+    $("msg").textContent="";show(u);
+    hist=[u,...hist].slice(0,9);
+    try{localStorage.setItem("hist",JSON.stringify(hist))}catch(e){}
+    renderHist();$("go").disabled=false;
+  };
+  t.onerror=()=>{
+    $("msg").textContent="만들지 못했어요. 잠시 후 다시 하거나, 고급 설정에 무료 API 키를 넣어 보세요.";
+    $("go").disabled=false;
+  };
+  t.src=u;
+};
+renderHist();
+</script>
+</body>
+</html>
